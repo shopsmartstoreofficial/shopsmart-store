@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  SUPER_ADMIN
+  CUSTOMER
+  RESELLER
+  SUPPLIER
+}
+
+model User {
+  id           String @id @default(cuid())
+  email        String @unique
+  passwordHash String?
+  role         Role   @default(CUSTOMER)
+  subscription ResellerSubscription?
+  wallet       ResellerWallet?
+}
+model ResellerSubscription {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id])
+  tier      String   @default("STARTER")
+  refCode   String   @unique
+  expiresAt DateTime
+}
+model ResellerWallet {
+  id           String @id @default(cuid())
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id])
+  balanceCents Int    @default(0)
+  payouts      Payout[]
+}
+model Payout {
+  id          String         @id @default(cuid())
+  walletId    String
+  wallet      ResellerWallet @relation(fields: [walletId], references: [id])
+  amountCents Int
+  approved    Boolean        @default(false)
+}
+// money is stored in cents
+model Product {
+  id          Int       @id @default(autoincrement())
+  name        String
+  sku         String?
+  description String    @default("")
+  images      Json      @default("[]")
+  costCents   Int       @default(0)
+  priceCents  Int       @default(0)
+  variants    Variant[]
+}
+model Variant {
+  id         Int     @id @default(autoincrement())
+  productId  Int
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku        String?
+  attributes Json    @default("[]")
+  priceCents Int     @default(0)
+}
+model Order {
+  id        Int         @id @default(autoincrement())
+  email     String
+  status    String      @default("pending")
+  shipping  Json
+  productId Int
+  variantId Int?
+  sku       String?
+  name      String
+  quantity  Int
+  totalCents Int
+  tracking  String?
+  refCode   String?
+  createdAt DateTime    @default(now())
+  split     OrderSplit?
+}
+model OrderSplit {
+  id              String  @id @default(cuid())
+  orderId         Int     @unique
+  order           Order   @relation(fields: [orderId], references: [id])
+  wholesaleCents  Int
+  commissionCents Int
+  resellerCents   Int
+  resellerUserId  String?
+  credited        Boolean @default(false)
+}
+model SupplierTicket {
+  id       String   @id @default(cuid())
+  email    String
+  message  String
+  reply    String?
+  created  DateTime @default(now())
+}
+model OAuthToken {
+  token    String  @id
+  secret   String
+  verifier String?
+  callback String?
+  access   Boolean @default(false)
+}
+model Nonce {
+  value String @id
+}

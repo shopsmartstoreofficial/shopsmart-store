@@ -36,6 +36,16 @@ async function handle(req: Request, { params }: Ctx) {
   if (res === "system_status") return Response.json({ environment: { site_url: process.env.APP_URL, home_url: process.env.APP_URL, version: "9.0.0", wp_version: "6.6" }, settings: { currency: "USD" }, active_plugins: [] });
 
   if (res === "products") {
+    if (a === "categories") {
+      const cats = [
+        { id: 1, name: "General", slug: "general", parent: 0, count: 0 },
+        { id: 2, name: "Electronics & Gadgets", slug: "electronics", parent: 0, count: 0 },
+        { id: 3, name: "Home & Appliances", slug: "home-appliances", parent: 0, count: 0 },
+        { id: 4, name: "Fashion & Accessories", slug: "fashion", parent: 0, count: 0 },
+      ];
+      if (write) return Response.json({ id: 5, name: b.name || "New Category", slug: "new-category", parent: 0, count: 0 }, { status: 201 });
+      return Response.json(cats);
+    }
     if (a === "batch") return Response.json({
       create: await Promise.all((b.create ?? []).map((x: any) => saveProduct(x))),
       update: await Promise.all((b.update ?? []).map((x: any) => saveProduct(x, Number(x.id)))) });

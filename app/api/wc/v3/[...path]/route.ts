@@ -34,6 +34,18 @@ async function handle(req: Request, { params }: Ctx) {
   const b: any = write ? await req.json().catch(() => ({})) : {};
 
   if (res === "system_status") return Response.json({ environment: { site_url: process.env.APP_URL, home_url: process.env.APP_URL, version: "9.0.0", wp_version: "6.6" }, settings: { currency: "USD" }, active_plugins: [] });
+    if (res === "settings") {
+    const currencySetting = {
+      id: "woocommerce_currency",
+      label: "Currency",
+      value: "USD",
+      default: "USD",
+      type: "select",
+      options: { USD: "United States (US) dollar ($)" },
+    };
+    if (sub === "woocommerce_currency") return Response.json(currencySetting);
+    return Response.json([currencySetting]);
+  }
 
   if (res === "products") {
     if (a === "categories") {

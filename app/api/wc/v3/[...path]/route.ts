@@ -12,7 +12,6 @@ const orderOut = (o: any) => ({ id: o.id, number: String(o.id), status: o.status
   line_items: [{ id: o.id, product_id: o.productId, variation_id: o.variantId ?? 0, sku: o.sku, name: o.name, quantity: o.quantity, total: money(o.totalCents) }],
   meta_data: o.tracking ? [{ key: "_tracking_number", value: o.tracking }] : [] });
 
-// TeemDrop's price becomes the retail price. Cost is set by the admin.
 function fields(b: any) {
   const d: any = {};
   for (const k of ["name", "sku", "description", "images"]) if (b[k] !== undefined) d[k] = b[k];
@@ -33,8 +32,13 @@ async function handle(req: Request, { params }: Ctx) {
   const write = req.method === "POST" || req.method === "PUT";
   const b: any = write ? await req.json().catch(() => ({})) : {};
 
-  if (res === "system_status") return Response.json({ environment: { site_url: process.env.APP_URL, home_url: process.env.APP_URL, version: "9.0.0", wp_version: "6.6" }, settings: { currency: "USD" }, active_plugins: [] });
-    if (res === "settings") {
+  if (res === "system_status") return Response.json({
+    environment: { site_url: process.env.APP_URL, home_url: process.env.APP_URL, version: "9.0.0", wp_version: "6.6" },
+    settings: { currency: "USD", currency_symbol: "$", currency_position: "left", thousand_separator: ",", decimal_separator: ".", number_of_decimals: 2 },
+    active_plugins: []
+  });
+
+  if (res === "settings") {
     const currencySetting = {
       id: "woocommerce_currency",
       label: "Currency",
@@ -76,7 +80,6 @@ async function handle(req: Request, { params }: Ctx) {
   }
 
   if (res === "orders") {
-    // orders are created only by checkout, never by the API
     if (write && !id) return fail(403, "orders_created_at_checkout");
     if (write) {
       const found = await db.order.findFirst({ where: { id, status: { not: "pending" } } });

@@ -38,6 +38,13 @@ async function handle(req: Request, { params }: Ctx) {
     active_plugins: []
   });
 
+  if (res === "data") {
+    const usd = { code: "USD", name: "United States (US) dollar", symbol: "$" };
+    if (a === "currencies" && sub === "current") return Response.json(usd);
+    if (a === "currencies") return Response.json([usd]);
+    return Response.json([]);
+  }
+
   if (res === "settings") {
     const currencySetting = {
       id: "woocommerce_currency",
@@ -47,8 +54,17 @@ async function handle(req: Request, { params }: Ctx) {
       type: "select",
       options: { USD: "United States (US) dollar ($)" },
     };
+    const posSetting = {
+      id: "woocommerce_currency_pos",
+      label: "Currency position",
+      value: "left",
+      default: "left",
+      type: "select",
+      options: { left: "Left ($99.99)" },
+    };
     if (sub === "woocommerce_currency") return Response.json(currencySetting);
-    return Response.json([currencySetting]);
+    if (sub === "woocommerce_currency_pos") return Response.json(posSetting);
+    return Response.json([currencySetting, posSetting]);
   }
 
   if (res === "products") {
@@ -61,6 +77,10 @@ async function handle(req: Request, { params }: Ctx) {
       ];
       if (write) return Response.json({ id: 5, name: b.name || "New Category", slug: "new-category", parent: 0, count: 0 }, { status: 201 });
       return Response.json(cats);
+    }
+    if (a === "tags") {
+      if (write) return Response.json({ id: 1, name: b.name || "tag", slug: "tag", count: 0 }, { status: 201 });
+      return Response.json([]);
     }
     if (a === "batch") return Response.json({
       create: await Promise.all((b.create ?? []).map((x: any) => saveProduct(x))),

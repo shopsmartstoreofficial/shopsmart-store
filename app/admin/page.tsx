@@ -10,6 +10,27 @@ async function guard() {
   }
 }
 
+async function addProduct(f: FormData) {
+  "use server";
+  await guard();
+  const name = String(f.get("name") || "").trim();
+  const sku = String(f.get("sku") || "").trim() || `SS-${Date.now()}`;
+  const image = String(f.get("image") || "").trim();
+  const cost = Math.round(Number(f.get("cost")) * 100);
+  if (!name || !cost) return;
+  await db.product.create({
+    data: {
+      name,
+      sku,
+      images: image ? [{ src: image }] : [],
+      costCents: cost,
+      priceCents: Math.round(cost * (1 + Number(process.env.MARKUP_PCT || 60) / 100)),
+    },
+  });
+  revalidatePath("/admin");
+  revalidatePath("/");
+}
+
 async function setCost(f: FormData) {
   "use server";
   await guard();
@@ -22,6 +43,7 @@ async function setCost(f: FormData) {
     },
   });
   revalidatePath("/admin");
+  revalidatePath("/");
 }
 
 async function confirmPayment(f: FormData) {
@@ -50,6 +72,17 @@ export default async function Admin() {
 
   return (
     <main className="space-y-6">
+      <section className="space-y-2 border p-3">
+        <h1 className="font-bold">Add New Product</h1>
+        <form action={addProduct} className="space-y-2">
+          <input name="name" required placeholder="Product title" />
+          <input name="sku" placeholder="TeemDrop SKU (optional)" />
+          <input name="image" type="url" placeholder="Product image URL (https://...)" />
+          <input name="cost" type="number" step="0.01" min="0.01" required placeholder="Wholesale cost (US$)" />
+          <button>Add &amp; Publish Product</button>
+        </form>
+      </section>
+
       <section className="space-y-2">
         <h1 className="font-bold">Pending Orders (Confirm EFT / Mobile Money)</h1>
         {!pendingOrders.length && <p className="text-sm text-slate-600">No pending orders.</p>}
